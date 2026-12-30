@@ -1,14 +1,18 @@
 <?php
 namespace App\Providers;
+use App\Support\ApiToken;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\{Blade,View};
+use Illuminate\Support\Facades\{Auth,Blade,View};
 use Illuminate\Support\ServiceProvider;
 class AppServiceProvider extends ServiceProvider {
     public function register(): void {}
     public function boot(): void {
         date_default_timezone_set('Asia/Jakarta');
+        // The Java app signs in with a bearer token instead of a session cookie.
+        config(['auth.guards.api'=>['driver'=>'lokik-token']]);
+        Auth::viaRequest('lokik-token',fn($request)=>ApiToken::user($request->bearerToken()));
         Paginator::defaultView('partials.pagination');
         // Reminders shown on every page: an unpaid order, and orders the cinema cancelled.
         View::composer('layouts.app',function($view){

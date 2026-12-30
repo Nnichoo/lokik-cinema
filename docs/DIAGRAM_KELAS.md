@@ -1,6 +1,149 @@
 # Diagram kelas
 
-Diagram ini menunjukkan kelas domain Lokik.Id dan layanan yang mengubah datanya. Kolom tabel lengkap ada di [ERD_V3.mmd](ERD_V3.mmd).
+Lokik.Id terdiri atas frontend Java dan backend PHP yang berhubungan lewat API JSON. Diagram pertama menunjukkan kelas Java, diagram kedua kelas PHP.
+
+## Frontend Java
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Pengguna {
+        <<abstract>>
+        -int id
+        -String nama
+        -String email
+        +getPeran()* String
+        +sapaan()* String
+        +getMenu()* List~Menu~
+        +buat(...)$ Pengguna
+    }
+    class Pelanggan {
+        -long saldo
+        +getSaldo() long
+        +setSaldo(long)
+    }
+    class Petugas
+    class Admin
+    class Studio {
+        <<abstract>>
+        -int id
+        -String bioskop
+        -String nama
+        -int baris
+        -int kolom
+        -boolean aktif
+        +getTipe()* String
+        +getPengali()* double
+        +hitungHarga(long) long
+        +buat(...)$ Studio
+    }
+    class StudioRegular
+    class StudioPremiere
+    class StudioImax
+    class Film {
+        -String judul
+        -String genre
+        -int durasi
+        -boolean dewasa
+        +durasiTeks() String
+    }
+    class Jadwal {
+        -LocalDateTime mulai
+        -LocalDateTime selesai
+        -long hargaDasar
+        +getHargaTiket() long
+    }
+    class Kursi {
+        -String kode
+        -boolean tersedia
+    }
+    class Pemesanan {
+        -String kode
+        -long total
+        -List~String~ kursi
+        +bisaDibatalkan(LocalDateTime) boolean
+    }
+    class StatusPemesanan {
+        <<enumeration>>
+        PENDING
+        PAID
+        EXPIRED
+        CANCELLED
+    }
+    class TransaksiSaldo {
+        -String keterangan
+        -long jumlah
+        -long saldoSetelah
+    }
+    class Cetakable {
+        <<interface>>
+        +namaBerkas() String
+        +cetak() String
+    }
+    class Tiket
+    class Laporan
+    class ApiClient {
+        -String alamat
+        -String token
+        +get(String) Object
+        +post(String, Map) Object
+    }
+    class LokikRepository {
+        +masuk(String, String) Pengguna
+        +katalog(String, String, LocalDate) Katalog
+        +tahanKursi(int, List, boolean) Pemesanan
+        +bayar(int, String) String
+    }
+    class Halaman {
+        <<abstract>>
+        #muat()*
+        #ambil(Tugas, Consumer)
+        #jalankan(JButton, Tugas, Consumer)
+    }
+    class Aplikasi {
+        ~buka(Halaman)
+        ~simpan(Cetakable)
+    }
+
+    Pengguna <|-- Pelanggan
+    Pengguna <|-- Petugas
+    Pengguna <|-- Admin
+    Studio <|-- StudioRegular
+    Studio <|-- StudioPremiere
+    Studio <|-- StudioImax
+    Cetakable <|.. Tiket
+    Cetakable <|.. Laporan
+
+    Film "1" o-- "*" Jadwal : jadwal
+    Jadwal "*" --> "1" Studio : studio
+    Pemesanan "*" --> "1" Jadwal : jadwal
+    Pemesanan --> StatusPemesanan : status
+    Tiket "1" --> "1" Pemesanan : pesanan
+
+    LokikRepository "1" --> "1" ApiClient : memakai
+    LokikRepository ..> Pengguna : membuat
+    LokikRepository ..> Kursi : membuat
+    LokikRepository ..> TransaksiSaldo : membuat
+    Halaman "*" --> "1" LokikRepository : meminta data
+    Aplikasi "1" o-- "1" Halaman : halaman terbuka
+    Aplikasi "1" --> "0..1" Pengguna : yang masuk
+    Aplikasi ..> Cetakable : menyimpan
+```
+
+Dua belas halaman, misalnya `HalamanFilm`, `HalamanKursi`, dan `HalamanLaporan`, mewarisi `Halaman`.
+
+| Konsep | Contoh di frontend Java |
+|---|---|
+| Kelas dan objek | Satu baris data dari API menjadi satu objek, misalnya sebuah `Jadwal`. |
+| Enkapsulasi | Atribut model `private`. `ApiClient` menyimpan token dan tidak menyediakan cara membacanya. |
+| Pewarisan | `Pelanggan`, `Petugas`, dan `Admin` mewarisi `Pengguna`. Tiga tipe studio mewarisi `Studio`. |
+| Polimorfisme | `Jadwal` memanggil `studio.hitungHarga()` tanpa memeriksa tipe studionya. Pengalinya berasal dari subclass. |
+| Abstraksi | `Pengguna`, `Studio`, `Halaman`, dan `TataLetak` adalah kelas abstrak. `Aplikasi.simpan()` menerima `Cetakable` apa pun, baik tiket maupun laporan. |
+
+## Backend PHP
+
+Diagram ini menunjukkan kelas domain dan layanan yang mengubah datanya. Kolom tabel lengkap ada di [ERD_V3.mmd](ERD_V3.mmd).
 
 ```mermaid
 classDiagram
@@ -112,7 +255,7 @@ classDiagram
     ScheduleFiller ..> Showtime : menyusun
 ```
 
-## Konsep PBO di dalam kode
+### Konsep PBO di backend
 
 | Konsep | Contoh di proyek ini |
 |---|---|

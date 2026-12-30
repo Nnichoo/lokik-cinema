@@ -7,14 +7,17 @@ use Illuminate\Validation\Rules\Password;
 class AuthController {
     public function loginForm(){return view('auth.login');}
     public function registerForm(){return view('auth.register');}
-    public function register(Request $r){
+    /** Shared with the API, so both frontends create accounts by the same rules. */
+    protected function newCustomer(Request $r):User {
         $data=$r->validate(['nama'=>'required|string|max:100','email'=>'required|email|max:255|unique:users,email','password'=>['required','confirmed',Password::min(8)]]);
-        $user=DB::transaction(function()use($data){
+        return DB::transaction(function()use($data){
             $u=User::create(['nama'=>$data['nama'],'email'=>strtolower($data['email']),'password'=>Hash::make($data['password']),'role'=>'PELANGGAN','saldo'=>500000]);
             \App\Models\BalanceTransaction::create(['user_id'=>$u->id,'jenis'=>'TOPUP','jumlah'=>500000,'saldo_setelah'=>500000,'request_key'=>'WELCOME-'.$u->id]);
             return $u;
         });
-        Auth::login($user);$r->session()->regenerate();
+    }
+    public function register(Request $r){
+        Auth::login($this->newCustomer($r));$r->session()->regenerate();
         return redirect()->route('films.index')->with('success','Akun dibuat. Bonus saldo Rp500.000 berhasil ditambahkan!');
     }
     public function login(Request $r){

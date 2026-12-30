@@ -23,4 +23,5 @@ Username dan password MySQL dibaca dari `.env`; nama database diatur oleh `phpun
 
 - `BookingTest`: harga, batas kursi, hold 10 menit, pembayaran, refund.
 - `AccountAndAdminTest`: registrasi, top-up, hak akses, jadwal bentrok, penonaktifan film, render halaman.
+- `ApiTest`: API JSON untuk aplikasi Java: token, hak akses tiap peran, pemesanan, top-up, dan panel admin.
 - `ConcurrencyTest`: rebutan kursi, bayar ganda, refund ganda, dan bayar di detik terakhir, memakai beberapa proses sungguhan (butuh ekstensi `pcntl`).

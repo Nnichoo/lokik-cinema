@@ -5,10 +5,14 @@ use App\Services\BookingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 class BookingController {
-    public function store(Request $r,Showtime $showtime,BookingService $service){
+    /** Shared with the API: checks the form, then holds the seats. */
+    protected function hold(Request $r,Showtime $showtime,BookingService $service):Booking {
         $data=$r->validate(['kursi'=>'required|array|min:1|max:6','kursi.*'=>'required|integer|distinct|exists:kursi,id']
             +($showtime->film->isAdult()?['usia'=>'accepted']:[]));
-        $booking=$service->reserve($r->user(),$showtime,$data['kursi']);
+        return $service->reserve($r->user(),$showtime,$data['kursi']);
+    }
+    public function store(Request $r,Showtime $showtime,BookingService $service){
+        $booking=$this->hold($r,$showtime,$service);
         return redirect()->route('bookings.show',$booking)->with('success','Kursi ditahan selama 10 menit.');
     }
     public function index(Request $r){
