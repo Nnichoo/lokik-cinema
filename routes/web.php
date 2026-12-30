@@ -1,0 +1,53 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{AccountController,AdminOperationsController,AuthController,CheckinController,ReportController,CinemaController,BookingController,WalletController,AdminController};
+Route::get('/',[CinemaController::class,'index'])->name('films.index');
+Route::get('/films/{film}',[CinemaController::class,'show'])->name('films.show');
+Route::get('/showtimes/{showtime}/seats',[CinemaController::class,'seats'])->name('seats.show');
+Route::middleware('guest')->group(function(){
+    Route::get('/login',[AuthController::class,'loginForm'])->name('login');
+    Route::post('/login',[AuthController::class,'login'])->middleware('throttle:8,1')->name('login.store');
+    Route::get('/lupa-sandi',[AccountController::class,'forgotForm'])->name('password.request');
+    Route::post('/lupa-sandi',[AccountController::class,'forgot'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/sandi-baru/{token}',[AccountController::class,'resetForm'])->name('password.reset');
+    Route::post('/sandi-baru',[AccountController::class,'reset'])->middleware('throttle:5,1')->name('password.update');
+    Route::get('/register',[AuthController::class,'registerForm'])->name('register');
+    Route::post('/register',[AuthController::class,'register'])->middleware('throttle:5,1')->name('register.store');
+});
+Route::post('/logout',[AuthController::class,'logout'])->middleware('auth')->name('logout');
+Route::middleware('auth')->group(function(){
+    Route::post('/showtimes/{showtime}/reserve',[BookingController::class,'store'])->middleware('pelanggan')->name('bookings.store');
+    Route::get('/bookings',[BookingController::class,'index'])->name('bookings.index');
+    Route::get('/bookings/{booking}',[BookingController::class,'show'])->name('bookings.show');
+    Route::post('/bookings/{booking}/pay',[BookingController::class,'pay'])->name('bookings.pay');
+    Route::post('/bookings/{booking}/release',[BookingController::class,'release'])->name('bookings.release');
+    Route::post('/bookings/{booking}/cancel',[BookingController::class,'cancel'])->name('bookings.cancel');
+    Route::get('/akun',[AccountController::class,'edit'])->name('account.edit');
+    Route::put('/akun',[AccountController::class,'update'])->name('account.update');
+    Route::put('/akun/sandi',[AccountController::class,'password'])->middleware('throttle:8,1')->name('account.password');
+    Route::get('/wallet',[WalletController::class,'index'])->name('wallet.index');
+    Route::post('/wallet/topup',[WalletController::class,'topup'])->middleware('pelanggan')->name('wallet.topup');
+});
+Route::prefix('petugas')->name('checkin.')->middleware(['auth','petugas'])->group(function(){
+    Route::get('/',[CheckinController::class,'index'])->name('index');
+    Route::post('/masuk',[CheckinController::class,'store'])->name('store');
+});
+Route::prefix('admin')->name('admin.')->middleware(['auth','admin'])->group(function(){
+    Route::get('/',[AdminController::class,'dashboard'])->name('dashboard');
+    Route::get('/laporan',[ReportController::class,'index'])->name('report');
+    Route::get('/pesanan',[AdminOperationsController::class,'orders'])->name('orders');
+    Route::post('/schedules/fill',[AdminOperationsController::class,'fillSchedules'])->name('schedules.fill');
+    Route::get('/studios/{studio}/seats',[AdminOperationsController::class,'seats'])->name('studios.seats');
+    Route::put('/studios/{studio}/seats',[AdminOperationsController::class,'seatsUpdate'])->name('studios.seats.update');
+    Route::get('/petugas',[AdminOperationsController::class,'staff'])->name('staff');
+    Route::post('/petugas',[AdminOperationsController::class,'staffStore'])->name('staff.store');
+    Route::delete('/petugas/{user}',[AdminOperationsController::class,'staffDestroy'])->name('staff.destroy');
+    Route::post('/films',[AdminController::class,'filmStore'])->name('films.store');
+    Route::put('/films/{film}',[AdminController::class,'filmUpdate'])->name('films.update');
+    Route::patch('/films/{film}/toggle',[AdminController::class,'filmToggle'])->name('films.toggle');
+    Route::post('/studios',[AdminController::class,'studioStore'])->name('studios.store');
+    Route::patch('/studios/{studio}/toggle',[AdminController::class,'studioToggle'])->name('studios.toggle');
+    Route::post('/schedules',[AdminController::class,'scheduleStore'])->name('schedules.store');
+    Route::put('/schedules/{showtime}',[AdminController::class,'scheduleUpdate'])->name('schedules.update');
+    Route::patch('/schedules/{showtime}/toggle',[AdminController::class,'scheduleToggle'])->name('schedules.toggle');
+});

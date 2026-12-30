@@ -1,0 +1,115 @@
+erDiagram
+    %% Lokik.Id V3.0: the 8 domain tables of ERD V2.0, plus the columns added since.
+    %% Columns marked "V3" are not in ERD V2.0. Matches the migrations in database/migrations.
+    %% created_at and updated_at exist on every domain table and are shown only where the app reads them.
+    %% Laravel's own table password_reset_tokens (email PK, token, created_at) has no relations and is left out.
+    USERS {
+        BIGINT id PK
+        VARCHAR nama
+        VARCHAR email UK
+        VARCHAR password "hash"
+        ENUM role "PELANGGAN, ADMIN, PETUGAS (V3)"
+        BIGINT saldo
+        DATETIME created_at
+    }
+    FILMS {
+        BIGINT id PK
+        VARCHAR judul
+        SMALLINT tahun "V3 nullable"
+        VARCHAR genre
+        INT durasi_menit
+        VARCHAR rating
+        TEXT sinopsis
+        VARCHAR poster_url "V3 nullable"
+        VARCHAR poster_path "V3 nullable"
+        BOOLEAN is_active
+    }
+    STUDIOS {
+        BIGINT id PK
+        VARCHAR bioskop
+        VARCHAR nama
+        ENUM tipe
+        INT baris
+        INT kolom
+        BOOLEAN is_active
+    }
+    KURSI {
+        BIGINT id PK
+        BIGINT studio_id FK
+        VARCHAR kode
+        VARCHAR baris_label
+        INT nomor
+        BOOLEAN is_active
+    }
+    JADWAL {
+        BIGINT id PK
+        BIGINT film_id FK
+        BIGINT studio_id FK
+        DATETIME mulai_at
+        DATETIME selesai_at
+        BIGINT harga_dasar
+        BOOLEAN is_active
+    }
+    PEMESANAN {
+        BIGINT id PK
+        VARCHAR kode_booking UK
+        BIGINT user_id FK
+        BIGINT jadwal_id FK
+        ENUM status
+        BIGINT total
+        DATETIME expires_at
+        DATETIME created_at
+        DATETIME paid_at
+        DATETIME cancelled_at
+        ENUM dibatalkan_oleh "V3 nullable: PELANGGAN, BIOSKOP"
+        DATETIME dilihat_at "V3 nullable"
+        DATETIME dipakai_at "V3 nullable"
+        BIGINT diperiksa_oleh FK "V3 nullable"
+    }
+    DETAIL_PEMESANAN {
+        BIGINT id PK
+        BIGINT pemesanan_id FK
+        BIGINT jadwal_id FK
+        BIGINT kursi_id FK
+        BIGINT harga_satuan
+        DATETIME released_at
+        BIGINT active_jadwal_id "GENERATED nullable"
+        BIGINT active_kursi_id "GENERATED nullable"
+    }
+    TRANSAKSI_SALDO {
+        BIGINT id PK
+        BIGINT user_id FK
+        BIGINT pemesanan_id FK "nullable for TOPUP"
+        ENUM jenis
+        BIGINT jumlah
+        BIGINT saldo_setelah
+        VARCHAR request_key UK
+        DATETIME created_at
+    }
+
+    USERS ||--o{ PEMESANAN : membuat
+    USERS ||--o{ TRANSAKSI_SALDO : memiliki
+    USERS |o--o{ PEMESANAN : memeriksa_tiket
+    FILMS ||--o{ JADWAL : ditayangkan
+    STUDIOS ||--o{ JADWAL : digunakan
+    STUDIOS ||--o{ KURSI : mempunyai
+    JADWAL ||--o{ PEMESANAN : dipesan
+    PEMESANAN ||--|{ DETAIL_PEMESANAN : memuat_1_sampai_6
+    KURSI ||--o{ DETAIL_PEMESANAN : dipilih
+    JADWAL ||--o{ DETAIL_PEMESANAN : untuk_jadwal
+    PEMESANAN o|--o{ TRANSAKSI_SALDO : terkait
+
+    %% Constraints not expressible as a Mermaid ER diagram:
+    %% UNIQUE(kursi.studio_id,kursi.kode)
+    %% UNIQUE(detail_pemesanan.active_jadwal_id, active_kursi_id)
+    %% active_* GENERATED and nullable when released_at IS NOT NULL.
+    %% Only one live claim per (jadwal,kursi); expiration must be processed
+    %% transactionally before another claim can succeed.
+    %% A detail's jadwal_id must equal its parent pemesanan.jadwal_id.
+    %% Its kursi.studio_id must equal the jadwal.studio_id.
+    %% Max 6 details per pemesanan: enforced in BookingService.
+    %% Payment/refund/idempotency validated server-side; request_key unique.
+    %% Cancel allowed if server time <= jadwal.mulai_at minus 60 minutes.
+    %% Film and schedule disabling is logical (is_active=false).
+    %% dipakai_at is set once, under a row lock; a used ticket cannot be cancelled.
+    %% Deleting a PETUGAS account sets diperiksa_oleh to NULL.

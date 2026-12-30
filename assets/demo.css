@@ -1,4 +1,0 @@
-/* Tambahan khusus versi demo; gaya utamanya di app.css. */
-main:focus{outline:none}
-.demo-note{padding:12px 16px;border-radius:var(--r-sm);background:var(--ink-3);font-size:14px}
-.auth-art .poster{border-radius:0;aspect-ratio:auto}
